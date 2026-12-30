@@ -20,3 +20,14 @@ uv run cli/keyword_search_cli.py build
 uv run cli/keyword_search_cli.py bm25search "space adventure"
 uv run cli/semantic_search_cli.py verify
 ```
+
+## Setup after cloning
+
+Turn on the pre-commit hook that blocks secrets from being committed
+(needs [gitleaks](https://github.com/gitleaks/gitleaks)):
+
+```sh
+git config core.hooksPath .githooks
+```
+
+Keep API keys in `.env`, which git ignores. `.env.example` lists the variable names.

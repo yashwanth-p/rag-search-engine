@@ -11,3 +11,8 @@ wheels/
 /data/
 # Generated search indexes
 cache/
+
+# Secrets
+.env
+.env.*
+!.env.example
