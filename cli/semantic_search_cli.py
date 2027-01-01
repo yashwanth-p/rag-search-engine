@@ -2,6 +2,7 @@ import argparse
 from lib.semantic_search import (
     embed_query_text,
     embed_text,
+    search,
     verify_embeddings,
     verify_model,
 )
@@ -22,6 +23,9 @@ def main() -> None:
     subparsers.add_parser(
         "verify-embeddings", help="Verify movie embeddings"
     )
+    search_parser = subparsers.add_parser("search", help="Search movies by meaning")
+    search_parser.add_argument("query", type=str, help="Search query")
+    search_parser.add_argument("--limit", type=int, default=5)
     args = parser.parse_args()
 
     if args.command == "verify":
@@ -35,6 +39,11 @@ def main() -> None:
         print(f"Dimensions: {embedding.shape[0]}")
     elif args.command == "verify-embeddings":
         verify_embeddings()
+    elif args.command == "search":
+        results = search(args.query, args.limit)
+        for rank, result in enumerate(results, start=1):
+            print(f"{rank}. {result['title']} (score: {result['score']:.4f})")
+            # print(f"  {result['description']}")
     else:
         parser.print_help()
 

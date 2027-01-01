@@ -8,6 +8,17 @@ from sentence_transformers import SentenceTransformer
 MODEL_NAME = "all-MiniLM-L6-v2"
 
 
+def cosine_similarity(vec1: np.ndarray, vec2: np.ndarray) -> float:
+    dot_product = np.dot(vec1, vec2)
+    norm1 = np.linalg.norm(vec1)
+    norm2 = np.linalg.norm(vec2)
+
+    if norm1 == 0 or norm2 == 0:
+        return 0.0
+
+    return dot_product / (norm1 * norm2)
+
+
 class SemanticSearch:
     def __init__(self, model: SentenceTransformer) -> None:
         self.model = model
@@ -48,6 +59,26 @@ class SemanticSearch:
 
         return self.model.encode(text)
 
+    def search(self, query: str, limit: int) -> list[dict]:
+        if self.embeddings is None:
+            raise ValueError(
+                "No embeddings loaded. Call `load_or_create_embeddings` first."
+            )
+
+        query_embedding = self.generate_embedding(query)
+        results = []
+        for document, document_embedding in zip(self.documents, self.embeddings):
+            similarity = cosine_similarity(document_embedding, query_embedding)
+            results.append(
+                {
+                    "score": similarity,
+                    "title": document["title"],
+                    "description": document["description"],
+                }
+            )
+
+        results.sort(key=lambda result: result["score"], reverse=True)
+        return results[:limit]
 
 def embed_text(text: str) -> None:
     embedding = embed_query_text(text)
@@ -61,6 +92,17 @@ def embed_query_text(query: str):
     model = SentenceTransformer(MODEL_NAME)
     semantic_search = SemanticSearch(model)
     return semantic_search.generate_embedding(query)
+
+
+def search(query: str, limit: int) -> list[dict]:
+    model = SentenceTransformer(MODEL_NAME)
+    semantic_search = SemanticSearch(model)
+
+    with open("data/movies.json", encoding="utf-8") as movies_file:
+        documents = json.load(movies_file)["movies"]
+
+    semantic_search.load_or_create_embeddings(documents)
+    return semantic_search.search(query, limit)
 
 
 def verify_embeddings() -> None:
