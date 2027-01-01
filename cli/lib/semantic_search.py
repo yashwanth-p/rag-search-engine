@@ -50,13 +50,17 @@ class SemanticSearch:
 
 
 def embed_text(text: str) -> None:
-    model = SentenceTransformer(MODEL_NAME)
-    semantic_search = SemanticSearch(model)
-    embedding = semantic_search.generate_embedding(text)
+    embedding = embed_query_text(text)
 
     print(f"Text: {text}")
     print(f"First 3 dimensions: {embedding[:3]}")
-    print(f"Dimensions: {embedding.shape[0]}")
+    print(f"Dimensions: {embedding.shape}")
+
+
+def embed_query_text(query: str):
+    model = SentenceTransformer(MODEL_NAME)
+    semantic_search = SemanticSearch(model)
+    return semantic_search.generate_embedding(query)
 
 
 def verify_embeddings() -> None:
