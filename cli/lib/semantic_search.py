@@ -1,3 +1,7 @@
+import os
+import json
+
+import numpy as np
 from sentence_transformers import SentenceTransformer
 
 
@@ -7,6 +11,36 @@ MODEL_NAME = "all-MiniLM-L6-v2"
 class SemanticSearch:
     def __init__(self, model: SentenceTransformer) -> None:
         self.model = model
+        self.embeddings = None
+        self.documents = None # [{id:"", title:"", descrition:""}]
+        self.document_map = {} # id -> document
+
+    def build_embeddings(self, documents):
+        self.documents = documents
+        self.document_map = {}
+        movie_texts = []
+
+        for document in documents:
+            self.document_map[document["id"]] = document
+            movie_texts.append(f"{document['title']}: {document['description']}")
+
+        self.embeddings = self.model.encode(movie_texts, show_progress_bar=True)
+        np.save("cache/movie_embeddings.npy", self.embeddings)
+        return self.embeddings
+
+    def load_or_create_embeddings(self, documents):
+        self.documents = documents
+        self.document_map = {}
+        for document in documents:
+            self.document_map[document["id"]] = document
+
+        embeddings_path = "cache/movie_embeddings.npy"
+        if os.path.exists(embeddings_path):
+            self.embeddings = np.load(embeddings_path)
+            if len(self.embeddings) == len(documents):
+                return self.embeddings
+
+        return self.build_embeddings(documents)
 
     def generate_embedding(self, text: str):
         if text is None or not text.strip():
@@ -23,6 +57,20 @@ def embed_text(text: str) -> None:
     print(f"Text: {text}")
     print(f"First 3 dimensions: {embedding[:3]}")
     print(f"Dimensions: {embedding.shape[0]}")
+
+
+def verify_embeddings() -> None:
+    model = SentenceTransformer(MODEL_NAME)
+    semantic_search = SemanticSearch(model)
+
+    with open("data/movies.json", encoding="utf-8") as movies_file:
+        documents = json.load(movies_file)["movies"]
+
+    embeddings = semantic_search.load_or_create_embeddings(documents)
+    print(f"Number of docs:   {len(documents)}")
+    print(
+        f"Embeddings shape: {embeddings.shape[0]} vectors in {embeddings.shape[1]} dimensions"
+    )
 
 
 def verify_model() -> None:
