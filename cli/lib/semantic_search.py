@@ -24,8 +24,8 @@ def cosine_similarity(vec1: np.ndarray, vec2: np.ndarray) -> float:
 
 
 class SemanticSearch:
-    def __init__(self, model: SentenceTransformer) -> None:
-        self.model = model
+    def __init__(self, model_name: str) -> None:
+        self.model = SentenceTransformer(model_name)
         self.embeddings = None
         self.documents = None # [{id:"", title:"", descrition:""}]
         self.document_map = {} # id -> document
@@ -85,6 +85,56 @@ class SemanticSearch:
         return results[:limit]
 
 
+class ChunkedSemanticSearch(SemanticSearch):
+    def __init__(self, model_name: str = "all-MiniLM-L6-v2") -> None:
+        super().__init__(model_name)
+        self.chunk_embeddings = None
+        self.chunk_metadata = None
+
+    def build_chunk_embeddings(self, documents: list[dict]) -> np.ndarray:
+        self.documents = documents
+        self.document_map = {}
+        all_chunks = []
+        chunk_metadata = []
+
+        for movie_idx, document in enumerate(documents):
+            self.document_map[document["id"]] = document
+
+            # An empty description gives no chunks, so that movie is skipped
+            chunks = semantic_chunk_text(
+                document["description"], max_chunk_size=4, overlap=1
+            )
+            for chunk_idx, chunk in enumerate(chunks):
+                all_chunks.append(chunk)
+                chunk_metadata.append({"movie_idx": movie_idx, "chunk_idx": chunk_idx})
+
+        self.chunk_embeddings = self.model.encode(all_chunks, show_progress_bar=True)
+        self.chunk_metadata = chunk_metadata
+
+        np.save("cache/chunk_embeddings.npy", self.chunk_embeddings)
+        with open("cache/chunk_metadata.json", "w", encoding="utf-8") as metadata_file:
+            json.dump({"chunks": chunk_metadata}, metadata_file, indent=2)
+
+        return self.chunk_embeddings
+
+    def load_or_create_chunk_embeddings(self, documents: list[dict]) -> np.ndarray:
+        self.documents = documents
+        self.document_map = {}
+        for document in documents:
+            self.document_map[document["id"]] = document
+
+        embeddings_path = "cache/chunk_embeddings.npy"
+        metadata_path = "cache/chunk_metadata.json"
+        if os.path.exists(embeddings_path) and os.path.exists(metadata_path):
+            self.chunk_embeddings = np.load(embeddings_path)
+            with open(metadata_path, encoding="utf-8") as metadata_file:
+                self.chunk_metadata = json.load(metadata_file)["chunks"]
+            if len(self.chunk_embeddings) == len(self.chunk_metadata):
+                return self.chunk_embeddings
+
+        return self.build_chunk_embeddings(documents)
+
+
 def group_into_chunks(parts: list[str], chunk_size: int, overlap: int) -> list[str]:
     if chunk_size < 1:
         raise ValueError("Chunk size must be at least 1")
@@ -131,14 +181,12 @@ def embed_text(text: str) -> None:
 
 
 def embed_query_text(query: str):
-    model = SentenceTransformer(MODEL_NAME)
-    semantic_search = SemanticSearch(model)
+    semantic_search = SemanticSearch(MODEL_NAME)
     return semantic_search.generate_embedding(query)
 
 
 def search(query: str, limit: int) -> list[dict]:
-    model = SentenceTransformer(MODEL_NAME)
-    semantic_search = SemanticSearch(model)
+    semantic_search = SemanticSearch(MODEL_NAME)
 
     with open("data/movies.json", encoding="utf-8") as movies_file:
         documents = json.load(movies_file)["movies"]
@@ -148,8 +196,7 @@ def search(query: str, limit: int) -> list[dict]:
 
 
 def verify_embeddings() -> None:
-    model = SentenceTransformer(MODEL_NAME)
-    semantic_search = SemanticSearch(model)
+    semantic_search = SemanticSearch(MODEL_NAME)
 
     with open("data/movies.json", encoding="utf-8") as movies_file:
         documents = json.load(movies_file)["movies"]
@@ -159,6 +206,16 @@ def verify_embeddings() -> None:
     print(
         f"Embeddings shape: {embeddings.shape[0]} vectors in {embeddings.shape[1]} dimensions"
     )
+
+
+def embed_chunks() -> None:
+    semantic_search = ChunkedSemanticSearch(MODEL_NAME)
+
+    with open("data/movies.json", encoding="utf-8") as movies_file:
+        documents = json.load(movies_file)["movies"]
+
+    embeddings = semantic_search.load_or_create_chunk_embeddings(documents)
+    print(f"Generated {len(embeddings)} chunked embeddings")
 
 
 def verify_model() -> None:

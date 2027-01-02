@@ -4,6 +4,7 @@ from lib.semantic_search import (
     DEFAULT_MAX_CHUNK_SIZE,
     DEFAULT_OVERLAP,
     chunk_text,
+    embed_chunks,
     embed_query_text,
     embed_text,
     search,
@@ -60,6 +61,9 @@ def main() -> None:
         default=DEFAULT_OVERLAP,
         help="Sentences repeated from the end of the previous chunk",
     )
+    subparsers.add_parser(
+        "embed-chunks", help="Generate embeddings for movie description chunks"
+    )
     args = parser.parse_args()
 
     if args.command == "verify":
@@ -88,6 +92,8 @@ def main() -> None:
         print(f"Semantically chunking {len(args.text)} characters")
         for number, chunk in enumerate(chunks, start=1):
             print(f"{number}. {chunk}")
+    elif args.command == "embed-chunks":
+        embed_chunks()
     else:
         parser.print_help()
 
