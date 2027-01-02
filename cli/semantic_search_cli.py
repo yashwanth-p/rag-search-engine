@@ -1,6 +1,7 @@
 import argparse
 from lib.semantic_search import (
     DEFAULT_CHUNK_SIZE,
+    DEFAULT_OVERLAP,
     chunk_text,
     embed_query_text,
     embed_text,
@@ -35,6 +36,12 @@ def main() -> None:
     chunk_parser.add_argument(
         "--chunk-size", type=int, default=DEFAULT_CHUNK_SIZE, help="Words per chunk"
     )
+    chunk_parser.add_argument(
+        "--overlap",
+        type=int,
+        default=DEFAULT_OVERLAP,
+        help="Words repeated from the end of the previous chunk",
+    )
     args = parser.parse_args()
 
     if args.command == "verify":
@@ -54,7 +61,7 @@ def main() -> None:
             print(f"{rank}. {result['title']} (score: {result['score']:.4f})")
             # print(f"  {result['description']}")
     elif args.command == "chunk":
-        chunks = chunk_text(args.text, args.chunk_size)
+        chunks = chunk_text(args.text, args.chunk_size, args.overlap)
         print(f"Chunking {len(args.text)} characters")
         for number, chunk in enumerate(chunks, start=1):
             print(f"{number}. {chunk}")

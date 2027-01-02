@@ -7,6 +7,7 @@ from sentence_transformers import SentenceTransformer
 
 MODEL_NAME = "all-MiniLM-L6-v2"
 DEFAULT_CHUNK_SIZE = 200
+DEFAULT_OVERLAP = 0
 
 
 def cosine_similarity(vec1: np.ndarray, vec2: np.ndarray) -> float:
@@ -82,14 +83,23 @@ class SemanticSearch:
         return results[:limit]
 
 
-def chunk_text(text: str, chunk_size: int = DEFAULT_CHUNK_SIZE) -> list[str]:
+def chunk_text(
+    text: str,
+    chunk_size: int = DEFAULT_CHUNK_SIZE,
+    overlap: int = DEFAULT_OVERLAP,
+) -> list[str]:
     if chunk_size < 1:
         raise ValueError("Chunk size must be at least 1")
+    if overlap < 0 or overlap >= chunk_size:
+        raise ValueError("Overlap must be at least 0 and less than the chunk size")
 
     words = text.split()
     chunks = []
-    for start in range(0, len(words), chunk_size):
+    for start in range(0, len(words), chunk_size - overlap):
         chunks.append(" ".join(words[start : start + chunk_size]))
+        # Stop at the last word, or the next chunk would only repeat the overlap
+        if start + chunk_size >= len(words):
+            break
 
     return chunks
 
