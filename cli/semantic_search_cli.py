@@ -1,11 +1,13 @@
 import argparse
 from lib.semantic_search import (
     DEFAULT_CHUNK_SIZE,
+    DEFAULT_MAX_CHUNK_SIZE,
     DEFAULT_OVERLAP,
     chunk_text,
     embed_query_text,
     embed_text,
     search,
+    semantic_chunk_text,
     verify_embeddings,
     verify_model,
 )
@@ -42,6 +44,22 @@ def main() -> None:
         default=DEFAULT_OVERLAP,
         help="Words repeated from the end of the previous chunk",
     )
+    semantic_chunk_parser = subparsers.add_parser(
+        "semantic-chunk", help="Split text into chunks of whole sentences"
+    )
+    semantic_chunk_parser.add_argument("text", type=str, help="Text to chunk")
+    semantic_chunk_parser.add_argument(
+        "--max-chunk-size",
+        type=int,
+        default=DEFAULT_MAX_CHUNK_SIZE,
+        help="Maximum sentences per chunk",
+    )
+    semantic_chunk_parser.add_argument(
+        "--overlap",
+        type=int,
+        default=DEFAULT_OVERLAP,
+        help="Sentences repeated from the end of the previous chunk",
+    )
     args = parser.parse_args()
 
     if args.command == "verify":
@@ -63,6 +81,11 @@ def main() -> None:
     elif args.command == "chunk":
         chunks = chunk_text(args.text, args.chunk_size, args.overlap)
         print(f"Chunking {len(args.text)} characters")
+        for number, chunk in enumerate(chunks, start=1):
+            print(f"{number}. {chunk}")
+    elif args.command == "semantic-chunk":
+        chunks = semantic_chunk_text(args.text, args.max_chunk_size, args.overlap)
+        print(f"Semantically chunking {len(args.text)} characters")
         for number, chunk in enumerate(chunks, start=1):
             print(f"{number}. {chunk}")
     else:
