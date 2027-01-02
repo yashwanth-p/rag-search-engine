@@ -6,6 +6,7 @@ from sentence_transformers import SentenceTransformer
 
 
 MODEL_NAME = "all-MiniLM-L6-v2"
+DEFAULT_CHUNK_SIZE = 200
 
 
 def cosine_similarity(vec1: np.ndarray, vec2: np.ndarray) -> float:
@@ -79,6 +80,19 @@ class SemanticSearch:
 
         results.sort(key=lambda result: result["score"], reverse=True)
         return results[:limit]
+
+
+def chunk_text(text: str, chunk_size: int = DEFAULT_CHUNK_SIZE) -> list[str]:
+    if chunk_size < 1:
+        raise ValueError("Chunk size must be at least 1")
+
+    words = text.split()
+    chunks = []
+    for start in range(0, len(words), chunk_size):
+        chunks.append(" ".join(words[start : start + chunk_size]))
+
+    return chunks
+
 
 def embed_text(text: str) -> None:
     embedding = embed_query_text(text)

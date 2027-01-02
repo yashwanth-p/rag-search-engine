@@ -1,5 +1,7 @@
 import argparse
 from lib.semantic_search import (
+    DEFAULT_CHUNK_SIZE,
+    chunk_text,
     embed_query_text,
     embed_text,
     search,
@@ -26,6 +28,13 @@ def main() -> None:
     search_parser = subparsers.add_parser("search", help="Search movies by meaning")
     search_parser.add_argument("query", type=str, help="Search query")
     search_parser.add_argument("--limit", type=int, default=5)
+    chunk_parser = subparsers.add_parser(
+        "chunk", help="Split text into chunks of a fixed number of words"
+    )
+    chunk_parser.add_argument("text", type=str, help="Text to chunk")
+    chunk_parser.add_argument(
+        "--chunk-size", type=int, default=DEFAULT_CHUNK_SIZE, help="Words per chunk"
+    )
     args = parser.parse_args()
 
     if args.command == "verify":
@@ -44,6 +53,11 @@ def main() -> None:
         for rank, result in enumerate(results, start=1):
             print(f"{rank}. {result['title']} (score: {result['score']:.4f})")
             # print(f"  {result['description']}")
+    elif args.command == "chunk":
+        chunks = chunk_text(args.text, args.chunk_size)
+        print(f"Chunking {len(args.text)} characters")
+        for number, chunk in enumerate(chunks, start=1):
+            print(f"{number}. {chunk}")
     else:
         parser.print_help()
 
